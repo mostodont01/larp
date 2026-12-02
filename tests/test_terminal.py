@@ -17,6 +17,13 @@ LARP = ROOT / "bin" / "larp"
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="needs a pty")
 
 
+def plain(out: bytes) -> bytes:
+    """Screen output without escape codes. curses only redraws what changed,
+    so words can arrive in pieces with cursor moves in between."""
+    text = re.sub(rb"\x1b\[[0-9;?]*[A-Za-z]|\x1b[()=>][0-9A-Za-z]?", b"", out)
+    return text.replace("█".encode(), b"").replace(b"\x08", b"")
+
+
 def run_in_pty(args, keys=(), timeout=20.0, path_prefix=None):
     """keys: list of (seconds, bytes) to type."""
     pid, fd = pty.fork()
@@ -51,23 +58,23 @@ def run_in_pty(args, keys=(), timeout=20.0, path_prefix=None):
 def test_hack_runs_start_to_finish():
     out, code = run_in_pty(["hack", "--no-external", "-s", "20", "-t", "TESTBOX", "--seed", "1"])
     assert code == 0
-    assert b"TESTBOX" in out
-    assert b"TARGET LOCATED" in out
-    assert b"access granted" in out
+    assert b"TESTBOX" in plain(out)
+    assert b"TARGET LOCATED" in plain(out)
+    assert b"access granted" in plain(out)
     assert b"no traces left behind" in out
 
 
 def test_default_command_is_hack():
     out, code = run_in_pty(["--no-external", "-s", "20", "-t", "DEFAULTBOX"])
-    assert code == 0 and b"DEFAULTBOX" in out
+    assert code == 0 and b"DEFAULTBOX" in plain(out)
 
 
 def test_boss_key_and_quit():
     out, code = run_in_pty(["top", "--no-external"],
                            keys=[(1.0, b"\x1b"), (2.5, b"q")])
     assert code == 0
-    assert b"larp-top" in out
-    assert b"pip install" in out
+    assert b"larp-top" in plain(out)
+    assert b"pip install" in plain(out)
 
 
 def test_six_seven_easter_egg_runs_67(tmp_path):
@@ -77,13 +84,13 @@ def test_six_seven_easter_egg_runs_67(tmp_path):
     out, code = run_in_pty(["logs"], keys=[(1.0, b"6"), (1.1, b"7"), (2.5, b"q")],
                            path_prefix=str(tmp_path))
     assert code == 0
-    assert b"SIXSEVEN-RAN -d 4" in out
+    assert b"SIXSEVEN-RAN -d 4" in plain(out)
 
 
 def test_six_seven_fallback_without_67():
     out, code = run_in_pty(["logs", "--no-external"], keys=[(1.0, b"67"), (4.5, b"q")])
     assert code == 0
-    assert b"SIX SEVEN" in out
+    assert b"SIX SEVEN" in plain(out)
 
 
 def test_typer_types_your_code(tmp_path):
@@ -91,9 +98,7 @@ def test_typer_types_your_code(tmp_path):
     out, code = run_in_pty(["type", str(tmp_path)],
                            keys=[(1.0 + i * 0.03, b"asdf") for i in range(40)] + [(3.5, b"\x03")])
     assert code == 0
-    # curses only redraws what changed, so the word arrives in pieces
-    text = re.sub(rb"\x1b\[[0-9;?]*[A-Za-z]|\x1b[()=>][0-9A-Za-z]?", b"", out)
-    assert b"hack_the_planet" in text.replace("█".encode(), b"").replace(b"\x08", b"")
+    assert b"hack_the_planet" in plain(out)
 
 
 @pytest.mark.skipif(not shutil.which("tmux"), reason="needs tmux")
