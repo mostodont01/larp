@@ -20,7 +20,7 @@ pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="needs a pty")
 def plain(out: bytes) -> bytes:
     """Screen output without escape codes. curses only redraws what changed,
     so words can arrive in pieces with cursor moves in between."""
-    text = re.sub(rb"\x1b\[[0-9;?]*[A-Za-z]|\x1b[()=>][0-9A-Za-z]?", b"", out)
+    text = re.sub(rb"\x1b\[[0-9;?]*[A-Za-z]|\x1b[()][0-9A-Za-z]|\x1b[=>]", b"", out)
     return text.replace("█".encode(), b"").replace(b"\x08", b"")
 
 
