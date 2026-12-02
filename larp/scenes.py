@@ -149,11 +149,13 @@ def trace(st: Stage, target: str, rng, hop_time: float = 1.3) -> None:
     hops = fake.trace_route(rng, 6)
     t0 = st.t
     lon_from = hops[0][3] - 60
+    end = len(hops) * hop_time + 1.5  # hold the result a moment
+    shown_final = False  # a slow frame must not skip the result
     while True:
         e = st.t - t0
-        i = int(e / hop_time)
-        if i >= len(hops) + 1:
+        if shown_final and e >= end:
             break
+        i = min(int(e / hop_time), len(hops))
         h, w = st.size()
         st.erase()
         st.put(0, 0, f" LARP // trace // {target} ".ljust(w), MAGENTA)
@@ -175,6 +177,7 @@ def trace(st: Stage, target: str, rng, hop_time: float = 1.3) -> None:
             city, cc = hops[-1][0], hops[-1][1]
             st.put(py + 3 + len(hops), px, f"TARGET LOCATED: {city}, {cc}", RED)
             st.put(py + 4 + len(hops), px, "ENHANCE ... ENHANCE ... ok.", YELLOW)
+            shown_final = True
         st.tick()
 
 
