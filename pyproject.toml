@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "larp"
+version = "1.0.0"
+description = "The ultimate hacker movie in your terminal: breach, trace, ACCESS GRANTED."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+
+[project.scripts]
+larp = "larp.cli:main"
+
+[tool.setuptools]
+packages = ["larp"]
